@@ -59,7 +59,6 @@ void main() {
     locator.reset();
   });
 
-  // Helpers
   Widget buildGoalForm(GoalViewModel viewModel) {
     return MaterialApp(
       home: Scaffold(
