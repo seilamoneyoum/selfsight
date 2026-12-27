@@ -88,7 +88,7 @@ void main() {
         createAt: today.toIso8601String(),
       );
 
-  Task buildTask({
+/*  Task buildTask({
     required String id,
     required String name,
     int target = 1,
@@ -106,7 +106,7 @@ void main() {
         ),
         progressLog: progressLog ?? {},
       );
-
+*/
   void stubServices({
     required Goal goal,
     required List<Task> tasks,
