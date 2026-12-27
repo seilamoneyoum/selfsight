@@ -508,3 +508,4 @@ void main() {
       verify(() => mockTaskService.updateTask(any())).called(2);
     });
   });
+}
