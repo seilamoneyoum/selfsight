@@ -83,11 +83,15 @@ class DailyTasksViewModel extends BaseViewModel {
 
   /// Incrémente/décrémente la progression
   Future<void> adjustProgress(Task task, int delta) async {
-    final key = progressKeyFor(
-        dateNavigatorLogic.selectedDate, task.frequency.amount ?? Amount.day);
+    final date = dateNavigatorLogic.selectedDate;
+    final amount = task.frequency.amount ?? Amount.day;
+    final key =
+        progressKeyFor(date, amount == Amount.week ? Amount.day : amount);
     final target = task.frequency.time ?? 1;
-    final current = task.progressLog[key] ?? 0;
-    final newValue = (current + delta).clamp(0, target);
+
+    final change = allowedDelta(task, date, delta);
+    final newTotal = currentProgressFor(task, date) + change;
+    final newValue = (task.progressLog[key] ?? 0) + change;
 
     int incompleteIndex = _incompleteTasks.indexWhere((t) => t.id == task.id);
     int completeIndex = _completeTasks.indexWhere((t) => t.id == task.id);
@@ -99,24 +103,23 @@ class DailyTasksViewModel extends BaseViewModel {
     int index = isIncomplete ? incompleteIndex : completeIndex;
 
     final updatedLog = Map<String, int>.from(sourceList[index].progressLog);
-    if (newValue <= 0) {
+    if (newValue == 0) {
       updatedLog.remove(key);
     } else {
       updatedLog[key] = newValue;
     }
 
-    final updatedTask = task.copyWith(progressLog: updatedLog);
-
-    bool isNowComplete = newValue >= target;
+    final updatedTask = sourceList[index].copyWith(progressLog: updatedLog);
 
     sourceList.removeAt(index);
-
-    if (isNowComplete) {
+    if (newTotal >= target) {
       _completeTasks.add(updatedTask);
     } else {
       _incompleteTasks.add(updatedTask);
     }
     _sortLists();
     notifyListeners();
+
+    await _taskService.updateTask(updatedTask);
   }
 }

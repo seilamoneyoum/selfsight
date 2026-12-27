@@ -5,6 +5,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:selfsight/domain/entities/goal/category.dart';
 import 'package:selfsight/domain/entities/goal/goal.dart';
 import 'package:selfsight/domain/entities/goal/progress.dart';
+import 'package:selfsight/domain/entities/task/frequency.dart';
 import 'package:selfsight/domain/entities/task/task.dart';
 import 'package:selfsight/domain/entities/vision_board/vision_board.dart';
 import 'package:selfsight/presentation/app/app.router.dart';
@@ -87,7 +88,7 @@ void main() {
         createAt: today.toIso8601String(),
       );
 
-  /* Task buildTask({
+  Task buildTask({
     required String id,
     required String name,
     int target = 1,
@@ -105,7 +106,7 @@ void main() {
         ),
         progressLog: progressLog ?? {},
       );
-*/
+
   void stubServices({
     required Goal goal,
     required List<Task> tasks,

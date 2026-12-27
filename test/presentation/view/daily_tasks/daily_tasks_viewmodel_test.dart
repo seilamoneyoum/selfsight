@@ -41,7 +41,6 @@ void main() {
     locator.registerSingleton<TaskService>(mockTaskService);
     locator.registerSingleton<VisionBoardService>(mockVisionBoardService);
 
-    // updateTask is called implicitly on date changes/dispose; stub by default.
     when(() => mockTaskService.updateTask(any()))
         .thenAnswer((_) async => Future.value());
   });
@@ -103,17 +102,18 @@ void main() {
   // -----------------------------------------------------------------------
 
   group('initial state', () {
-    test('selectedDate defaults to today (time stripped)', () {
+    test('given a new view model, when created, then selected date is today',
+        () {
       // Arrange
       final viewModel = DailyTasksViewModel(goalId: testGoalId);
 
-      // Act — nothing, checking the default.
-
-      // Assert
+      // Act / Assert
       expect(viewModel.dateNavigatorLogic.selectedDate, today);
     });
 
-    test('canGoToPreviousDate is true when no goal is loaded yet', () {
+    test(
+        'given no loaded goal, when checking previous date, then it is allowed',
+        () {
       // Arrange
       final viewModel = DailyTasksViewModel(goalId: testGoalId);
 
@@ -121,7 +121,8 @@ void main() {
       expect(viewModel.dateNavigatorLogic.canGoToPreviousDate, isTrue);
     });
 
-    test('canGoToNextDate is false before today has been exceeded', () {
+    test('given today is selected, when checking next date, then it is blocked',
+        () {
       // Arrange
       final viewModel = DailyTasksViewModel(goalId: testGoalId);
 
@@ -131,7 +132,7 @@ void main() {
   });
 
   group('load', () {
-    test('loads goal, vision board path, and splits tasks by completion',
+    test('given mixed tasks, when loaded, then they are split by completion',
         () async {
       // Arrange
       final goal = buildGoal(startDate: tenDaysAgo);
@@ -163,7 +164,7 @@ void main() {
       verify(() => mockGoalService.getGoalById(testGoalId)).called(1);
     });
 
-    test('sorts both incomplete and complete lists by task id ascending',
+    test('given unsorted tasks, when loaded, then they are sorted by id',
         () async {
       // Arrange
       final goal = buildGoal(startDate: tenDaysAgo);
@@ -180,7 +181,8 @@ void main() {
       expect(viewModel.incompleteTasks.map((t) => t.id), ['a', 'b']);
     });
 
-    test('sets busy to false and notifies once loading completes', () async {
+    test('given a goal without tasks, when loaded, then view model is not busy',
+        () async {
       // Arrange
       final goal = buildGoal();
       stubServices(goal: goal, tasks: []);
@@ -195,7 +197,8 @@ void main() {
   });
 
   group('date bounds', () {
-    test('canGoToPreviousDate is false once selectedDate reaches startDate',
+    test(
+        'given start date is today, when checking previous date, then it is blocked',
         () async {
       // Arrange
       final goal = buildGoal(startDate: today);
@@ -207,7 +210,8 @@ void main() {
       expect(viewModel.dateNavigatorLogic.canGoToPreviousDate, isFalse);
     });
 
-    test('canGoToPreviousDate is true when selectedDate is after startDate',
+    test(
+        'given an earlier start date, when checking previous date, then it is allowed',
         () async {
       // Arrange
       final goal = buildGoal(startDate: tenDaysAgo);
@@ -221,7 +225,8 @@ void main() {
   });
 
   group('goToPreviousDate', () {
-    test('moves selectedDate back one day and reloads when within bounds',
+    test(
+        'given a date within bounds, when going back, then previous day is loaded',
         () async {
       // Arrange
       final goal = buildGoal(startDate: tenDaysAgo);
@@ -238,7 +243,8 @@ void main() {
       verify(() => mockGoalService.getGoalById(testGoalId)).called(2);
     });
 
-    test('does nothing when selectedDate is already at startDate', () async {
+    test('given the start date, when going back, then date is unchanged',
+        () async {
       // Arrange
       final goal = buildGoal(startDate: today);
       stubServices(goal: goal, tasks: []);
@@ -253,7 +259,8 @@ void main() {
       verify(() => mockGoalService.getGoalById(testGoalId)).called(1);
     });
 
-    test('persists current tasks before moving to the previous date', () async {
+    test('given loaded tasks, when going back, then tasks are persisted',
+        () async {
       // Arrange
       final goal = buildGoal(startDate: tenDaysAgo);
       final task = buildTask(id: '1', target: 1);
@@ -270,7 +277,8 @@ void main() {
   });
 
   group('goToNextDate', () {
-    test('does nothing when selectedDate is already today', () async {
+    test('given today is selected, when going forward, then date is unchanged',
+        () async {
       // Arrange
       final goal = buildGoal(startDate: tenDaysAgo);
       stubServices(goal: goal, tasks: []);
@@ -285,7 +293,8 @@ void main() {
       verify(() => mockGoalService.getGoalById(testGoalId)).called(1);
     });
 
-    test('advances selectedDate back to today after going backward', () async {
+    test('given a past date, when going forward, then today is selected',
+        () async {
       // Arrange
       final goal = buildGoal(startDate: tenDaysAgo);
       stubServices(goal: goal, tasks: []);
@@ -303,7 +312,7 @@ void main() {
   });
 
   group('goToDate', () {
-    test('clamps to startDateBound when the requested date is earlier',
+    test('given a date before start, when selected, then start date is used',
         () async {
       // Arrange
       final goal = buildGoal(startDate: tenDaysAgo);
@@ -319,7 +328,7 @@ void main() {
       expect(viewModel.dateNavigatorLogic.selectedDate, tenDaysAgo);
     });
 
-    test('clamps to today when the requested date is in the future', () async {
+    test('given a future date, when selected, then today is used', () async {
       // Arrange
       final goal = buildGoal(startDate: tenDaysAgo);
       stubServices(goal: goal, tasks: []);
@@ -334,7 +343,7 @@ void main() {
       expect(viewModel.dateNavigatorLogic.selectedDate, today);
     });
 
-    test('does not reload when the requested date equals the current one',
+    test('given the current date, when selected, then nothing is reloaded',
         () async {
       // Arrange
       final goal = buildGoal(startDate: tenDaysAgo);
@@ -349,8 +358,7 @@ void main() {
       verify(() => mockGoalService.getGoalById(testGoalId)).called(1);
     });
 
-    test('updates selectedDate and reloads for a valid in-range date',
-        () async {
+    test('given a valid date, when selected, then it is loaded', () async {
       // Arrange
       final goal = buildGoal(startDate: tenDaysAgo);
       stubServices(goal: goal, tasks: []);
@@ -368,102 +376,118 @@ void main() {
   });
 
   group('adjustProgress', () {
-    test('moves a task from incomplete to complete once target is reached',
-        () async {
-      // Arrange
-      final goal = buildGoal(startDate: tenDaysAgo);
-      final task = buildTask(id: '1', target: 1); // starts incomplete
-      stubServices(goal: goal, tasks: [task]);
+    Future<DailyTasksViewModel> loadViewModel(List<Task> tasks) async {
+      final store = {for (final t in tasks) t.id: t};
+      stubServices(goal: buildGoal(startDate: tenDaysAgo), tasks: []);
+      when(() => mockTaskService.getTasksByGoalId(testGoalId))
+          .thenAnswer((_) async => store.values.toList());
+      when(() => mockTaskService.updateTask(any())).thenAnswer((inv) async {
+        final task = inv.positionalArguments.first as Task;
+        store[task.id] = task;
+      });
       final viewModel = DailyTasksViewModel(goalId: testGoalId);
       await viewModel.load();
-      final loadedTask = viewModel.incompleteTasks.first;
+      return viewModel;
+    }
 
-      // Act
-      await viewModel.adjustProgress(loadedTask, 1);
+    test(
+        'given an incomplete task, when target is reached, then it is completed',
+        () async {
+      final viewModel = await loadViewModel([buildTask(id: '1')]);
 
-      // Assert
+      await viewModel.adjustProgress(viewModel.incompleteTasks.first, 1);
+
       expect(viewModel.incompleteTasks, isEmpty);
       expect(viewModel.completedTasks.map((t) => t.id), ['1']);
     });
 
-    test('moves a task from complete back to incomplete when progress drops',
+    test('given a completed task, when decremented, then it is incomplete',
         () async {
-      // Arrange
-      final goal = buildGoal(startDate: tenDaysAgo);
-      final task = buildTask(
-        id: '1',
-        target: 1,
-        progressLog: {progressKeyFor(today, Amount.day): 1},
-      ); // starts complete
-      stubServices(goal: goal, tasks: [task]);
-      final viewModel = DailyTasksViewModel(goalId: testGoalId);
-      await viewModel.load();
-      final loadedTask = viewModel.completedTasks.first;
+      final viewModel = await loadViewModel([
+        buildTask(id: '1', progressLog: {progressKeyFor(today, Amount.day): 1}),
+      ]);
 
-      // Act
-      await viewModel.adjustProgress(loadedTask, -1);
+      await viewModel.adjustProgress(viewModel.completedTasks.first, -1);
 
-      // Assert
       expect(viewModel.completedTasks, isEmpty);
       expect(viewModel.incompleteTasks.map((t) => t.id), ['1']);
     });
 
-    test('removes the progress log entry entirely when value drops to zero',
+    test('given progress of one, when decremented, then log entry is removed',
         () async {
-      // Arrange
-      final goal = buildGoal(startDate: tenDaysAgo);
       final key = progressKeyFor(today, Amount.day);
-      final task = buildTask(id: '1', target: 2, progressLog: {key: 1});
-      stubServices(goal: goal, tasks: [task]);
-      final viewModel = DailyTasksViewModel(goalId: testGoalId);
-      await viewModel.load();
-      final loadedTask = viewModel.incompleteTasks.first;
+      final viewModel = await loadViewModel([
+        buildTask(id: '1', target: 2, progressLog: {key: 1}),
+      ]);
 
-      // Act
-      await viewModel.adjustProgress(loadedTask, -1);
+      await viewModel.adjustProgress(viewModel.incompleteTasks.first, -1);
 
-      // Assert
-      final updatedTask = viewModel.incompleteTasks.first;
-      expect(updatedTask.progressLog.containsKey(key), isFalse);
+      expect(viewModel.incompleteTasks.first.progressLog, isNot(contains(key)));
     });
 
-    test('clamps progress so it never exceeds the target', () async {
-      // Arrange
-      final goal = buildGoal(startDate: tenDaysAgo);
-      final key = progressKeyFor(today, Amount.day);
-      final task = buildTask(id: '1', target: 1, progressLog: {key: 1});
-      stubServices(goal: goal, tasks: [task]);
-      final viewModel = DailyTasksViewModel(goalId: testGoalId);
-      await viewModel.load();
-      final loadedTask = viewModel.completedTasks.first;
+    test('given a task at target, when incremented, then it stays at target',
+        () async {
+      final viewModel = await loadViewModel([
+        buildTask(id: '1', progressLog: {progressKeyFor(today, Amount.day): 1}),
+      ]);
 
-      // Act
-      await viewModel.adjustProgress(loadedTask, 1);
+      await viewModel.adjustProgress(viewModel.completedTasks.first, 1);
 
-      // Assert
-      final updatedTask = viewModel.completedTasks.first;
-      expect(updatedTask.progressLog[key], 1);
+      expect(viewModel.progressFor(viewModel.completedTasks.first), 1);
     });
 
-    test('does nothing when the task is not present in either list', () async {
-      // Arrange
-      final goal = buildGoal(startDate: tenDaysAgo);
-      stubServices(goal: goal, tasks: []);
-      final viewModel = DailyTasksViewModel(goalId: testGoalId);
-      await viewModel.load();
-      final unrelatedTask = buildTask(id: 'ghost', target: 1);
+    test('given an unknown task, when adjusted, then lists stay empty',
+        () async {
+      final viewModel = await loadViewModel([]);
 
-      // Act
-      await viewModel.adjustProgress(unrelatedTask, 1);
+      await viewModel.adjustProgress(buildTask(id: 'ghost'), 1);
 
-      // Assert
       expect(viewModel.incompleteTasks, isEmpty);
       expect(viewModel.completedTasks, isEmpty);
+    });
+
+    test(
+        'given a completed task, when date changes back, then it stays completed',
+        () async {
+      final viewModel = await loadViewModel([buildTask(id: '1')]);
+      await viewModel.adjustProgress(viewModel.incompleteTasks.first, 1);
+
+      await viewModel.dateNavigatorLogic.goToPreviousDate();
+      await viewModel.dateNavigatorLogic.goToNextDate();
+
+      expect(viewModel.completedTasks.map((t) => t.id), ['1']);
+      expect(viewModel.incompleteTasks, isEmpty);
+    });
+
+    test('given two dates, when each is adjusted, then values stay separate',
+        () async {
+      final viewModel = await loadViewModel([buildTask(id: '1', target: 3)]);
+      await viewModel.adjustProgress(viewModel.incompleteTasks.first, 2);
+
+      await viewModel.dateNavigatorLogic.goToPreviousDate();
+      expect(viewModel.progressFor(viewModel.incompleteTasks.first), 0);
+      await viewModel.adjustProgress(viewModel.incompleteTasks.first, 1);
+
+      await viewModel.dateNavigatorLogic.goToNextDate();
+      expect(viewModel.progressFor(viewModel.incompleteTasks.first), 2);
+    });
+
+    test('given several tasks, when all are completed, then all are listed',
+        () async {
+      final viewModel =
+          await loadViewModel([buildTask(id: '1'), buildTask(id: '2')]);
+
+      for (final task in [...viewModel.incompleteTasks]) {
+        await viewModel.adjustProgress(task, 1);
+      }
+
+      expect(viewModel.completedTasks.map((t) => t.id), ['1', '2']);
     });
   });
 
   group('dispose', () {
-    test('persists every completed and incomplete task', () async {
+    test('given loaded tasks, when disposed, then all tasks are persisted',
+        () async {
       // Arrange
       final goal = buildGoal(startDate: tenDaysAgo);
       final incompleteTask = buildTask(id: '1', target: 1);
@@ -484,4 +508,3 @@ void main() {
       verify(() => mockTaskService.updateTask(any())).called(2);
     });
   });
-}

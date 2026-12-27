@@ -47,6 +47,16 @@ String frequencySummary(Frequency frequency) {
   return parts.isEmpty ? "No schedule set" : parts.join(" · ");
 }
 
+int weeklyProgressAsOf(Task task, DateTime date) {
+  var total = 0;
+  // weekday : lundi = 1, dimanche = 7
+  for (var i = 0; i < date.weekday; i++) {
+    final day = DateTime(date.year, date.month, date.day - i);
+    total += task.progressLog[progressKeyFor(day, Amount.day)] ?? 0;
+  }
+  return total;
+}
+
 String progressKeyFor(DateTime date, Amount amount) {
   if (amount == Amount.week) {
     final firstDayOfYear = DateTime(date.year, 1, 1);
@@ -67,19 +77,37 @@ bool isTaskVisibleOn(Task task, DateTime date) {
     return frequency.days!.contains(dayFromWeekday(date.weekday));
   }
 
-  final target = frequency.time ?? 0;
-  final current =
-      task.progressLog[progressKeyFor(date, frequency.amount ?? Amount.day)] ??
-          0;
-  return current < target;
+  return true;
 }
 
 int currentProgressFor(Task task, DateTime date) {
   final amount = task.frequency.amount ?? Amount.day;
+  if (amount == Amount.week) return weeklyProgressAsOf(task, date);
   return task.progressLog[progressKeyFor(date, amount)] ?? 0;
 }
 
 bool isTaskCompletedOn(Task task, DateTime date) {
   final target = task.frequency.time ?? 0;
   return currentProgressFor(task, date) >= target;
+}
+
+int allowedDelta(Task task, DateTime date, int delta) {
+  final target = task.frequency.time ?? 1;
+  var lowest = currentProgressFor(task, date);
+  var highest = lowest;
+
+  if (task.frequency.amount == Amount.week) {
+    for (var i = 1; i <= DateTime.sunday - date.weekday; i++) {
+      final total = currentProgressFor(
+          task, DateTime(date.year, date.month, date.day + i));
+      if (total < lowest) lowest = total;
+      if (total > highest) highest = total;
+    }
+  }
+
+  if (delta > 0) {
+    final room = target - highest;
+    return room <= 0 ? 0 : (delta < room ? delta : room);
+  }
+  return delta < -lowest ? -lowest : delta;
 }
